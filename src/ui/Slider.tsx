@@ -267,21 +267,15 @@ useEffect(() => {
     if (now - lastSent >= 500) {
       lastSent = now;
 
-      void globalThis.syscall(
-  "silverbullet-media-extended.setPlayback",
-  {
-    seconds,
-    src: slide.src,
-    rawPath: slide.rawPath,
-    remote: slide.remote,
-    kind: slide.kind,
-  },
-).catch((err: unknown) => {
-  console.error(
-    "[media-extended] Failed to send playback position:",
-    err,
-  );
-});
+      void globalThis.syscall("clientStore.set", "silverbullet-media-extended.latestPlayback", {
+        seconds,
+        src: slide.src,
+        rawPath: slide.rawPath,
+        remote: slide.remote,
+        kind: slide.kind,
+      }).catch((err: unknown) => {
+        console.error("[media-extended] Failed to store playback position:", err);
+      });
     }
   };
 

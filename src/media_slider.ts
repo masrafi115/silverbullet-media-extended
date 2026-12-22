@@ -10,7 +10,7 @@
  *
  * Inspired by the Obsidian "Media Slider" plugin by amatya-aditya.
  */
-import { asset, editor } from "@silverbulletmd/silverbullet/syscalls";
+import { asset, clientStore, editor } from "@silverbulletmd/silverbullet/syscalls";
 
 /** A single media entry to display in the slider. */
 interface MediaEntry {
@@ -112,17 +112,10 @@ interface PlaybackSnapshot {
   kind: string;
 }
 
-let latestPlayback: PlaybackSnapshot | null = null;
-
-export async function mediaSliderSetPlayback(
-  snapshot: PlaybackSnapshot,
-): Promise<void> {
-  console.log("[media-extended] Received playback:", snapshot);
-  latestPlayback = snapshot;
-}
+const PLAYBACK_STORE_KEY = "silverbullet-media-extended.latestPlayback";
 
 export async function mediaSliderTimestamp(): Promise<void> {
-  const playback = latestPlayback;
+  const playback = await clientStore.get(PLAYBACK_STORE_KEY) as PlaybackSnapshot | null;
 
   if (!playback) {
     await editor.flashNotification(
