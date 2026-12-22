@@ -239,35 +239,55 @@ export function Slider({ slides, options, root }: Props) {
 
   // Height polling on thumbnail toggle — needed in BOTH directions so the
   // iframe grows on expand and shrinks on collapse.
-  useEffect(() => {
-    let framesLeft = 20;
-    let rafId = 0;
-    const onFrame = () => {
-      requestHeight();
-      if (framesLeft-- > 0) rafId = requestAnimationFrame(onFrame);
-    };
-    rafId = requestAnimationFrame(onFrame);
-    return () => cancelAnimationFrame(rafId);
-  }, [thumbsCollapsed, requestHeight]);
+useEffect(() => {
+  setPlaybackTime(0);
+  setDuration(0);
 
-  const activeMedia = () => mediaWrapRef.current?.querySelector("video, audio") as HTMLMediaElement | null;
+  const media = activeMedia();
+  if (!media) return;
 
-  useEffect(() => {
-    setPlaybackTime(0);
-    setDuration(0);
-    const media = activeMedia();
-    if (!media) return;
-    const update = () => { setPlaybackTime(media.currentTime || 0); setDuration(Number.isFinite(media.duration) ? media.duration : 0); };
-    media.addEventListener("timeupdate", update);
-    media.addEventListener("loadedmetadata", update);
-    media.addEventListener("seeked", update);
-    update();
-    return () => {
-      media.removeEventListener("timeupdate", update);
-      media.removeEventListener("loadedmetadata", update);
-      media.removeEventListener("seeked", update);
-    };
-  }, [displayedIdx]);
+  const slide = slides[displayedIdx];
+  let lastSent = 0;
+
+  const update = () => {
+    const seconds = media.currentTime || 0;
+
+    setPlaybackTime(seconds);
+    setDuration(
+      Number.isFinite(media.duration) ? media.duration : 0,
+    );
+
+    // Avoid excessive calls to the parent plug.
+    const now = Date.now();
+
+    if (now - lastSent >= 500) {
+      lastSent = now;
+
+      void globalThis.syscall(
+        "silverbullet-media-extended.setPlayback",
+        {
+          seconds,
+          src: slide.src,
+          rawPath: slide.rawPath,
+          remote: slide.remote,
+          kind: slide.kind,
+        },
+      );
+    }
+  };
+
+  media.addEventListener("timeupdate", update);
+  media.addEventListener("loadedmetadata", update);
+  media.addEventListener("seeked", update);
+
+  update();
+
+  return () => {
+    media.removeEventListener("timeupdate", update);
+    media.removeEventListener("loadedmetadata", update);
+    media.removeEventListener("seeked", update);
+  };
+}, [displayedIdx]);
 
   const formatTime = (seconds: number) => {
     const n = Math.max(0, Math.floor(seconds));
