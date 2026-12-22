@@ -104,7 +104,64 @@ export async function mediaSliderHelp(): Promise<void> {
     "info",
   );
 }
+interface PlaybackSnapshot {
+  seconds: number;
+  src: string;
+  rawPath?: string;
+  remote: boolean;
+  kind: string;
+}
 
+let latestPlayback: PlaybackSnapshot | null = null;
+
+export async function mediaSliderSetPlayback(
+  snapshot: PlaybackSnapshot,
+): Promise<void> {
+  if (
+    !snapshot ||
+    !Number.isFinite(snapshot.seconds) ||
+    !snapshot.src
+  ) {
+    return;
+  }
+
+  latestPlayback = snapshot;
+}
+
+export async function mediaSliderTimestamp(): Promise<void> {
+  const playback = latestPlayback;
+
+  if (!playback) {
+    await editor.flashNotification(
+      "No active media playback position found. Play a video or audio first.",
+      "warning",
+    );
+    return;
+  }
+
+  if (playback.kind !== "video" && playback.kind !== "audio") {
+    await editor.flashNotification(
+      "Timestamp capture supports HTML5 video and audio.",
+      "warning",
+    );
+    return;
+  }
+
+  const seconds = Math.floor(playback.seconds);
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+
+  const stamp = h
+    ? [h, m, s].map(v => String(v).padStart(2, "0")).join(":")
+    : [m, s].map(v => String(v).padStart(2, "0")).join(":");
+
+  const source = playback.src.split("#")[0];
+  const link = `${source}#t=${seconds}`;
+
+  await editor.insertAtCursor(`[${stamp}](${link})`);
+  await editor.flashNotification(`Inserted ${stamp}`, "info");
+}
 // ---------------------------------------------------------------------------
 // Parsing
 // ---------------------------------------------------------------------------
