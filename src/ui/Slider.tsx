@@ -264,7 +264,6 @@ useEffect(() => {
       lastSent = now;
 
       void globalThis.syscall(
-  "system.invokeFunction",
   "silverbullet-media-extended.setPlayback",
   {
     seconds,
