@@ -9,15 +9,15 @@ declare const __OPTIONS: SliderOptions;
 
 const root = document.getElementById(__OPTIONS.sliderId || "") as HTMLElement | null;
 if (!root) {
-  console.error("[media-slider] root element not found");
+  console.error("[silverbullet-media-extended] root element not found");
 } else {
   try {
-    console.log("[media-slider] booting", __SLIDES.length, "slides");
+    console.log("[silverbullet-media-extended] booting", __SLIDES.length, "slides");
     render(<Slider slides={__SLIDES} options={__OPTIONS} root={root} />, root);
   } catch (e) {
-    console.error("[media-slider] boot failed:", e);
+    console.error("[silverbullet-media-extended] boot failed:", e);
     root.innerHTML =
-      '<div class="ms-error">media-slider failed to render: ' +
+      '<div class="ms-error">silverbullet-media-extended failed to render: ' +
       String((e as Error)?.message ?? e) +
       "</div>";
   }

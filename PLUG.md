@@ -1,10 +1,10 @@
 ---
-name: Library/glechic/media-slider/PLUG
+name: Library/glechic/silverbullet-media-extended/PLUG
 tags: meta/library
 files:
-- build/media-slider.plug.js
+- build/silverbullet-media-extended.plug.js
 ---
-A SilverBullet plug that renders a media slider/carousel inside fenced `media-slider`
+A SilverBullet plug that renders a media slider/carousel inside fenced `silverbullet-media-extended`
 code blocks, inspired by the Obsidian "Media Slider" plugin.
 
 Supports images, videos, audio, PDFs, markdown-file slides, thumbnails, captions,

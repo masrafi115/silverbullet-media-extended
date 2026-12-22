@@ -1,12 +1,12 @@
 {
-  "name": "silverbullet-media-slider",
+  "name": "silverbullet-media-extended",
   "version": "0.1.0",
-  "description": "A SilverBullet plug that renders image/audio/video/PDF/markdown media sliders inside fenced `media-slider` code blocks.",
+  "description": "A SilverBullet plug that renders image/audio/video/PDF/markdown media sliders inside fenced `silverbullet-media-extended` code blocks.",
   "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "mkdir -p build && cp src/media-slider.plug.yaml build/ && plug-compile --dist build build/media-slider.plug.yaml",
+    "build": "mkdir -p build && cp src/silverbullet-media-extended.plug.yaml build/ && plug-compile --dist build build/silverbullet-media-extended.plug.yaml",
     "check": "tsc --noEmit"
   },
   "dependencies": {

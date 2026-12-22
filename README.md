@@ -1,9 +1,9 @@
-# silverbullet-media-slider
+# silverbullet-media-extended
 
 ![Screenshot](assets/screenshot.webp)
 
 A [SilverBullet](https://silverbullet.md) plug that renders an interactive media
-slider / carousel inside fenced `media-slider` code blocks. Inspired by the
+slider / carousel inside fenced `silverbullet-media-extended` code blocks. Inspired by the
 Obsidian [Media Slider](https://github.com/amatya-aditya/obsidian-media-slider)
 plugin.
 
@@ -25,10 +25,10 @@ plugin.
 
 ## Usage
 
-In any page, create a fenced `media-slider` code block:
+In any page, create a fenced `silverbullet-media-extended` code block:
 
 ````markdown
-```media-slider
+```silverbullet-media-extended
 ---
 carouselShowThumbnails: true
 thumbnailPosition: bottom
@@ -90,7 +90,7 @@ Use **Transcript** to paste SRT or WebVTT text; parsed cues become seek buttons.
 Open your `PLUGS` note in SilverBullet and add:
 
 ```yaml
-- github:glechic/silverbullet-media-slider/build/media-slider.plug.js
+- github:glechic/silverbullet-media-extended/build/silverbullet-media-extended.plug.js
 ```
 
 Then run the `Plugs: Update` command.
@@ -98,13 +98,13 @@ Then run the `Plugs: Update` command.
 Or pin to the latest release:
 
 ```yaml
-- ghr:glechic/silverbullet-media-slider
+- ghr:glechic/silverbullet-media-extended
 ```
 
 Alternatively, use the `Library: Install` command with the URL to this repo's `PLUG.md`:
 
 ```
-https://github.com/glechic/silverbullet-media-slider/blob/main/PLUG.md
+https://github.com/glechic/silverbullet-media-extended/blob/main/PLUG.md
 ```
 
 ## Build
@@ -114,7 +114,7 @@ npm install
 npm run build
 ```
 
-Produces `build/media-slider.plug.js` via `plug-compile`.
+Produces `build/silverbullet-media-extended.plug.js` via `plug-compile`.
 
 ## License
 

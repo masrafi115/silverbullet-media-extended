@@ -1,7 +1,7 @@
 /**
- * SilverBullet "media-slider" plug.
+ * SilverBullet "silverbullet-media-extended" plug.
  *
- * Renders a fenced `media-slider` code block as an interactive media carousel
+ * Renders a fenced `silverbullet-media-extended` code block as an interactive media carousel
  * inside a sandboxed iframe (codeWidget with renderMode: iframe).
  *
  * Supported media: images, video, audio, YouTube, and arbitrary remote URLs.
@@ -72,7 +72,7 @@ const AUDIO_EXT = ["mp3", "ogg", "wav", "flac", "m4a"];
 
 let sliderCounter = 0;
 
-/** codeWidget entry point: invoked by SilverBullet for every `media-slider` block. */
+/** codeWidget entry point: invoked by SilverBullet for every `silverbullet-media-extended` block. */
 export async function mediaSliderWidget(
   body: string,
   _pageName: string,
@@ -82,14 +82,14 @@ export async function mediaSliderWidget(
     const entries = collectEntries(mediaLines);
     if (entries.length === 0) {
       return {
-        html: `<div class="ms-empty">No valid media files found in this <code>media-slider</code> block.</div>`,
+        html: `<div class="ms-empty">No valid media files found in this <code>silverbullet-media-extended</code> block.</div>`,
         script: "",
       };
     }
     return await renderSlider(entries, options);
   } catch (err: any) {
     return {
-      html: `<div class="ms-error">media-slider error: ${escapeHtml(
+      html: `<div class="ms-error">silverbullet-media-extended error: ${escapeHtml(
         String(err?.message ?? err),
       )}</div>`,
       script: "",
@@ -100,7 +100,7 @@ export async function mediaSliderWidget(
 /** Command: short help / pointer to docs. */
 export async function mediaSliderHelp(): Promise<void> {
   await editor.flashNotification(
-    "media-slider: use a fenced ```media-slider code block. See the plug page for options.",
+    "silverbullet-media-extended: use a fenced ```silverbullet-media-extended code block. See the plug page for options.",
     "info",
   );
 }
@@ -257,17 +257,17 @@ async function renderSlider(
   // immediately, without an async syscall round-trip.
   let css = "";
   try {
-    css = await asset.readAsset("media-slider", "styles.css", "utf8");
+    css = await asset.readAsset("silverbullet-media-extended", "styles.css", "utf8");
   } catch (e) {
-    console.warn("[media-slider] could not read styles.css asset:", e);
+    console.warn("[silverbullet-media-extended] could not read styles.css asset:", e);
   }
 
   // Read the Preact UI bundle (esbuild IIFE) to run inside the iframe.
   let uiJs = "";
   try {
-    uiJs = await asset.readAsset("media-slider", "slider_ui.js", "utf8");
+    uiJs = await asset.readAsset("silverbullet-media-extended", "slider_ui.js", "utf8");
   } catch (e) {
-    console.warn("[media-slider] could not read slider_ui.js asset:", e);
+    console.warn("[silverbullet-media-extended] could not read slider_ui.js asset:", e);
   }
 
   const htmlParts: string[] = [];

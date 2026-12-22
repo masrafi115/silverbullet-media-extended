@@ -1,4 +1,8 @@
 node_modules
-build/
+build/*
+!build/silverbullet-media-extended.plug.js
+!build/silverbullet-media-extended.plug.js.map
+!build/silverbullet-media-extended.plug.yaml
 .DS_Store
 *.map
+!build/silverbullet-media-extended.plug.js.map

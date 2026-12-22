@@ -1,4 +1,4 @@
-name: media-slider
+name: silverbullet-media-extended
 requiredPermissions: []
 build:
   - type: sass
@@ -12,7 +12,7 @@ assets:
 functions:
   mediaSliderWidget:
     path: ../src/media_slider.ts:mediaSliderWidget
-    codeWidget: media-slider
+    codeWidget: silverbullet-media-extended
     renderMode: iframe
   mediaSliderHelp:
     path: ../src/media_slider.ts:mediaSliderHelp

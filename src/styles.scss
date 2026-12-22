@@ -1,4 +1,4 @@
-// media-slider plug — stylesheet (compiled to styles.css by plug-compile)
+// silverbullet-media-extended plug — stylesheet (compiled to styles.css by plug-compile)
 //
 // Loaded into the widget iframe. Run `npm run build` to compile this to
 // styles.css, which is bundled as a plug asset.
@@ -48,7 +48,7 @@ body {
   border-radius: 0;
   margin: 0;
 
-  .media-slider-wrapper {
+  .silverbullet-media-extended-wrapper {
     width: 100%;
     height: 100%;
     margin: 0;
@@ -85,7 +85,7 @@ body {
 }
 
 // --- Wrapper ---
-.media-slider-wrapper {
+.silverbullet-media-extended-wrapper {
   position: relative;
   width: 100%;
   display: flex;
@@ -204,7 +204,7 @@ body {
   width: var(--slider-width, 100%);
 }
 
-.media-slider-wrapper.flex-row .slider-content {
+.silverbullet-media-extended-wrapper.flex-row .slider-content {
   flex: 1;
   min-width: 0;
 }
