@@ -117,14 +117,7 @@ let latestPlayback: PlaybackSnapshot | null = null;
 export async function mediaSliderSetPlayback(
   snapshot: PlaybackSnapshot,
 ): Promise<void> {
-  if (
-    !snapshot ||
-    !Number.isFinite(snapshot.seconds) ||
-    !snapshot.src
-  ) {
-    return;
-  }
-
+  console.log("[media-extended] Received playback:", snapshot);
   latestPlayback = snapshot;
 }
 
