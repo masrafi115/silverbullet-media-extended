@@ -1,5 +1,5 @@
 ---
-name: Library/glechic/silverbullet-media-extended/PLUG
+name: Library/masrafi115/silverbullet-media-extended/PLUG
 tags: meta/library
 files:
 - build/silverbullet-media-extended.plug.js
