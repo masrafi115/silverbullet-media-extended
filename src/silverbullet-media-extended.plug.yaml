@@ -18,3 +18,18 @@ functions:
     path: ../src/media_slider.ts:mediaSliderHelp
     command:
       name: "Media Slider: Help"
+  mediaSliderSetPlayback:
+    path: ../src/media_slider.ts:mediaSliderSetPlayback
+    syscall: silverbullet-media-extended.setPlayback
+
+  mediaSliderTimestamp:
+    path: ../src/media_slider.ts:mediaSliderTimestamp
+    slashCommand:
+      name: timestamp
+      displayName: Insert Media Timestamp
+      description: Insert the current video/audio playback position
+      icon: clock
+      group: Media
+      aliases:
+        - media-time
+        - timestamp
