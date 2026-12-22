@@ -125,9 +125,13 @@ export async function mediaSliderTimestamp(): Promise<void> {
     return;
   }
 
-  if (playback.kind !== "video" && playback.kind !== "audio") {
+  if (
+    playback.kind !== "video" &&
+    playback.kind !== "audio" &&
+    playback.kind !== "youtube"
+  ) {
     await editor.flashNotification(
-      "Timestamp capture supports HTML5 video and audio.",
+      "Timestamp capture supports HTML5 video/audio and YouTube.",
       "warning",
     );
     return;
@@ -143,7 +147,22 @@ export async function mediaSliderTimestamp(): Promise<void> {
     : [m, s].map(v => String(v).padStart(2, "0")).join(":");
 
   const source = playback.src.split("#")[0];
-  const link = `${source}#t=${seconds}`;
+  const youtubeId = source.match(
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/i,
+  )?.[1];
+  let link: string;
+  if (playback.kind === "youtube") {
+    if (!youtubeId) {
+      await editor.flashNotification(
+        "Could not determine the YouTube video URL.",
+        "warning",
+      );
+      return;
+    }
+    link = `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}&t=${seconds}s`;
+  } else {
+    link = `${source}#t=${seconds}`;
+  }
 
   await editor.insertAtCursor(`[${stamp}](${link})`);
   await editor.flashNotification(`Inserted ${stamp}`, "info");
@@ -275,7 +294,7 @@ function isYouTubeUrl(url: string): boolean {
 
 function youTubeEmbed(url: string): string {
   const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/);
-  return `https://www.youtube.com/embed/${m?.[1] ?? ""}`;
+  return `https://www.youtube.com/embed/${m?.[1] ?? ""}?enablejsapi=1`;
 }
 
 function youTubeThumb(url: string): string {

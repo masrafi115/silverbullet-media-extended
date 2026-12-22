@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChild } from "preact";
+import { syscall } from "@silverbulletmd/silverbullet/syscall";
 import type { SlideDescriptor, SliderOptions } from "./index";
 import cx from "./classnames";
 import { useFullscreen } from "./useFullscreen";
@@ -40,6 +41,81 @@ interface Props {
   root: HTMLElement;
 }
 
+interface YouTubePlayer {
+  destroy(): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  seekTo(seconds: number, allowSeekAhead?: boolean): void;
+}
+
+interface YouTubeIframeApi {
+  Player: new (
+    iframe: HTMLIFrameElement,
+    options: {
+      events: {
+        onReady: (event: { target: YouTubePlayer }) => void;
+        onStateChange?: () => void;
+        onError?: (event: { data: number }) => void;
+      };
+    },
+  ) => YouTubePlayer;
+}
+
+interface YouTubeWindow extends Window {
+  YT?: YouTubeIframeApi;
+  onYouTubeIframeAPIReady?: () => void;
+}
+
+let youTubeApiPromise: Promise<YouTubeIframeApi> | null = null;
+
+function loadYouTubeIframeApi(): Promise<YouTubeIframeApi> {
+  const youTubeWindow = window as YouTubeWindow;
+  if (youTubeWindow.YT?.Player) {
+    return Promise.resolve(youTubeWindow.YT);
+  }
+  if (youTubeApiPromise) return youTubeApiPromise;
+
+  youTubeApiPromise = new Promise((resolve, reject) => {
+    const previousCallback = youTubeWindow.onYouTubeIframeAPIReady;
+    youTubeWindow.onYouTubeIframeAPIReady = () => {
+      previousCallback?.();
+      if (youTubeWindow.YT?.Player) {
+        resolve(youTubeWindow.YT);
+      } else {
+        reject(new Error("YouTube IFrame API loaded without a player constructor"));
+      }
+    };
+
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      youTubeApiPromise = null;
+      reject(new Error("Failed to load YouTube IFrame API"));
+    };
+    document.head.appendChild(script);
+  });
+  return youTubeApiPromise;
+}
+
+function storePlaybackPosition(slide: SlideDescriptor, seconds: number): Promise<void> {
+  return syscall("clientStore.set", "silverbullet-media-extended.latestPlayback", {
+    seconds,
+    src: slide.src,
+    rawPath: slide.rawPath,
+    remote: slide.remote,
+    kind: slide.kind,
+  });
+}
+
+function youtubeTimestampUrl(src: string, seconds: number): string | null {
+  const videoId = src.match(
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/i,
+  )?.[1];
+  return videoId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&t=${seconds}s`
+    : null;
+}
+
 export function Slider({ slides, options, root }: Props) {
   const effect = TRANSITIONS.includes(options.transitionEffect)
     ? options.transitionEffect
@@ -63,6 +139,7 @@ export function Slider({ slides, options, root }: Props) {
   const isFirstDisplay = useRef(true);
 
   const mediaWrapRef = useRef<HTMLDivElement>(null);
+  const youTubePlayerRef = useRef<YouTubePlayer | null>(null);
   const thumbContainerRef = useRef<HTMLDivElement>(null);
   const thumbElsRef = useRef<HTMLElement[]>([]);
   const mediaImgRef = useRef<HTMLImageElement>(null);
@@ -267,13 +344,7 @@ useEffect(() => {
     if (now - lastSent >= 500) {
       lastSent = now;
 
-      void globalThis.syscall("clientStore.set", "silverbullet-media-extended.latestPlayback", {
-        seconds,
-        src: slide.src,
-        rawPath: slide.rawPath,
-        remote: slide.remote,
-        kind: slide.kind,
-      }).catch((err: unknown) => {
+      void storePlaybackPosition(slide, seconds).catch((err: unknown) => {
         console.error("[media-extended] Failed to store playback position:", err);
       });
     }
@@ -292,6 +363,73 @@ useEffect(() => {
   };
 }, [activeMedia, displayedIdx]);
 
+  useEffect(() => {
+    setPlaybackTime(0);
+    setDuration(0);
+    youTubePlayerRef.current = null;
+
+    const slide = slides[displayedIdx];
+    if (slide.kind !== "youtube") return;
+
+    const iframe = mediaWrapRef.current?.querySelector<HTMLIFrameElement>("iframe");
+    if (!iframe) return;
+
+    let disposed = false;
+    let player: YouTubePlayer | null = null;
+    let lastSent = 0;
+    const update = () => {
+      if (!player) return;
+      const seconds = player.getCurrentTime() || 0;
+      setPlaybackTime(seconds);
+      setDuration(player.getDuration() || 0);
+
+      const now = Date.now();
+      if (now - lastSent >= 500) {
+        lastSent = now;
+        void storePlaybackPosition(slide, seconds).catch((err: unknown) => {
+          console.error("[media-extended] Failed to store YouTube playback position:", err);
+        });
+      }
+    };
+
+    void loadYouTubeIframeApi()
+      .then((api) => {
+        if (disposed) return;
+        player = new api.Player(iframe, {
+          events: {
+            onReady: (event) => {
+              if (disposed) {
+                event.target.destroy();
+                return;
+              }
+              player = event.target;
+              youTubePlayerRef.current = player;
+              update();
+            },
+            onStateChange: update,
+            onError: (event) => {
+              console.error("[media-extended] YouTube player error:", event.data);
+            },
+          },
+        });
+      })
+      .catch((err: unknown) => {
+        if (!disposed) {
+          console.error("[media-extended] Failed to initialize YouTube player:", err);
+        }
+      });
+
+    const intervalId = window.setInterval(update, 500);
+    return () => {
+      disposed = true;
+      window.clearInterval(intervalId);
+      if (youTubePlayerRef.current === player) {
+        youTubePlayerRef.current = null;
+      }
+      player?.destroy();
+    };
+  }, [displayedIdx, slides]);
+
   const formatTime = (seconds: number) => {
     const n = Math.max(0, Math.floor(seconds));
     const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), sec = n % 60;
@@ -299,20 +437,40 @@ useEffect(() => {
   };
 
   const insertTimestamp = useCallback(async () => {
-    const media = activeMedia();
-    if (!media) { await globalThis.syscall("editor.flashNotification", "Timestamp capture currently supports HTML5 video/audio. YouTube API support is not enabled yet.", "warning"); return; }
-    const seconds = Math.floor(media.currentTime || 0);
-    const stamp = formatTime(seconds);
     const slide = slides[displayedIdx];
+    const media = activeMedia();
+    const youtubePlayer = youTubePlayerRef.current;
+    if (slide.kind === "youtube" && !youtubePlayer) {
+      await syscall("editor.flashNotification", "YouTube player is still loading.", "warning");
+      return;
+    }
+    if (slide.kind !== "youtube" && !media) {
+      await syscall("editor.flashNotification", "Timestamp capture supports HTML5 video/audio and YouTube.", "warning");
+      return;
+    }
+
+    const seconds = Math.floor(
+      slide.kind === "youtube"
+        ? youtubePlayer?.getCurrentTime() || 0
+        : media?.currentTime || 0,
+    );
+    const stamp = formatTime(seconds);
     const source = slide.src.split("#")[0];
-    const link = `${source}#t=${seconds}`;
-    await globalThis.syscall("editor.insertAtCursor", `[${stamp}](${link})`);
-    await globalThis.syscall("editor.flashNotification", `Inserted ${stamp}`, "info");
+    const link =
+      slide.kind === "youtube"
+        ? youtubeTimestampUrl(source, seconds)
+        : `${source}#t=${seconds}`;
+    if (!link) {
+      await syscall("editor.flashNotification", "Could not determine the YouTube video URL.", "warning");
+      return;
+    }
+    await syscall("editor.insertAtCursor", `[${stamp}](${link})`);
+    await syscall("editor.flashNotification", `Inserted ${stamp}`, "info");
   }, [activeMedia, slides, displayedIdx]);
 
   const captureFrame = useCallback(() => {
     const media = activeMedia() as HTMLVideoElement | null;
-    if (!media || media.tagName !== "VIDEO") { void globalThis.syscall("editor.flashNotification", "Screenshot capture requires an HTML5 video.", "warning"); return; }
+    if (!media || media.tagName !== "VIDEO") { void syscall("editor.flashNotification", "Screenshot capture requires an HTML5 video.", "warning"); return; }
     try {
       const canvas = document.createElement("canvas");
       canvas.width = media.videoWidth; canvas.height = media.videoHeight;
@@ -321,12 +479,17 @@ useEffect(() => {
       a.href = canvas.toDataURL("image/png");
       a.download = `media-${formatTime(media.currentTime).replaceAll(":","-")}.png`;
       a.click();
-    } catch { void globalThis.syscall("editor.flashNotification", "Screenshot blocked by cross-origin media security.", "warning"); }
+    } catch { void syscall("editor.flashNotification", "Screenshot blocked by cross-origin media security.", "warning"); }
   }, [activeMedia, displayedIdx]);
 
   const seekTo = (seconds: number) => {
     const media = activeMedia();
-    if (media) { media.currentTime = Math.max(0, Math.min(seconds, Number.isFinite(media.duration) ? media.duration : seconds)); setPlaybackTime(media.currentTime); }
+    if (media) {
+      media.currentTime = Math.max(0, Math.min(seconds, Number.isFinite(media.duration) ? media.duration : seconds));
+      setPlaybackTime(media.currentTime);
+    } else {
+      youTubePlayerRef.current?.seekTo(seconds, true);
+    }
   };
 
   const parseTranscript = (text: string) => {
@@ -353,7 +516,7 @@ useEffect(() => {
   const copyLink = useCallback(async () => {
     const s = slides[displayedIdx];
     const link = s.remote ? s.src : `![[${s.rawPath || ""}]]`;
-    try { await globalThis.syscall("editor.copyToClipboard", link); } catch { /* ignore */ }
+    try { await syscall("editor.copyToClipboard", link); } catch { /* ignore */ }
   }, [slides, displayedIdx]);
 
   const toggleThumbs = useCallback(() => {
@@ -457,7 +620,7 @@ useEffect(() => {
               {mediaContent}
             </div>
           </div>
-          {(s.kind === "video" || s.kind === "audio") && (
+          {(s.kind === "video" || s.kind === "audio" || s.kind === "youtube") && (
             <div class="ms-timebar">
               <span>{formatTime(playbackTime)} / {formatTime(duration)}</span>
               <button title="Insert timestamp (Ctrl+Shift+T)" onClick={() => void insertTimestamp()}>＋ Timestamp</button>
@@ -568,7 +731,7 @@ function renderMedia(
           class="slider-media"
           src={s.embed || ""}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
+          allowFullScreen
         />
       );
     default:
