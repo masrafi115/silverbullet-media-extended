@@ -108,12 +108,37 @@ function storePlaybackPosition(slide: SlideDescriptor, seconds: number): Promise
 }
 
 function youtubeTimestampUrl(src: string, seconds: number): string | null {
-  const videoId = src.match(
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/i,
-  )?.[1];
+  const videoId = youtubeVideoId(src);
   return videoId
     ? `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&t=${seconds}s`
     : null;
+}
+
+function youtubeVideoId(src: string): string | null {
+  try {
+    const url = new URL(src);
+    if (url.hostname.toLowerCase() === "youtu.be") {
+      return url.pathname.split("/").filter(Boolean)[0] ?? null;
+    }
+    return url.searchParams.get("v") ??
+      url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ??
+      null;
+  } catch {
+    return null;
+  }
+}
+
+function timestampSeconds(url: URL): number | null {
+  const raw = url.searchParams.get("t") ??
+    new URLSearchParams(url.hash.slice(1)).get("t");
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds);
+  const match = raw.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!match || !match[0]) return null;
+  return Number(match[1] ?? 0) * 3600 +
+    Number(match[2] ?? 0) * 60 +
+    Number(match[3] ?? 0);
 }
 
 export function Slider({ slides, options, root }: Props) {
@@ -429,6 +454,70 @@ useEffect(() => {
       player?.destroy();
     };
   }, [displayedIdx, slides]);
+
+  useEffect(() => {
+    let pageDocument: Document;
+    try {
+      pageDocument = window.parent.document;
+    } catch (err) {
+      console.error("[media-extended] Could not access the host page for timestamp links:", err);
+      return;
+    }
+
+    const slide = slides[displayedIdx];
+    const handleClick = (event: MouseEvent) => {
+      let node = event.target as Node | null;
+      let anchor: HTMLAnchorElement | null = null;
+      while (node && node !== pageDocument) {
+        if (node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === "A") {
+          anchor = node as HTMLAnchorElement;
+          break;
+        }
+        node = node.parentNode;
+      }
+      if (!anchor) return;
+
+      let linkUrl: URL;
+      try {
+        linkUrl = new URL(anchor.href, pageDocument.baseURI);
+      } catch {
+        return;
+      }
+      const seconds = timestampSeconds(linkUrl);
+      if (seconds === null) return;
+
+      if (
+        slide.kind === "youtube" &&
+        youtubeVideoId(linkUrl.href) === youtubeVideoId(slide.src) &&
+        youTubePlayerRef.current
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        youTubePlayerRef.current.seekTo(seconds, true);
+        setPlaybackTime(seconds);
+        return;
+      }
+
+      const media = activeMedia();
+      if (!media) return;
+      const mediaUrl = new URL(media.currentSrc || media.src, pageDocument.baseURI);
+      mediaUrl.hash = "";
+      linkUrl.hash = "";
+      if (mediaUrl.href !== linkUrl.href) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      media.currentTime = Math.max(
+        0,
+        Math.min(seconds, Number.isFinite(media.duration) ? media.duration : seconds),
+      );
+      setPlaybackTime(media.currentTime);
+    };
+
+    // Handle matching links before SilverBullet's normal link navigation.
+    pageDocument.addEventListener("click", handleClick, true);
+    return () => pageDocument.removeEventListener("click", handleClick, true);
+  }, [activeMedia, displayedIdx, slides]);
 
   const formatTime = (seconds: number) => {
     const n = Math.max(0, Math.floor(seconds));
