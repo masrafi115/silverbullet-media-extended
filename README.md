@@ -4,7 +4,7 @@
 
 A [SilverBullet](https://silverbullet.md) plug that renders an interactive media
 slider / carousel inside fenced `silverbullet-media-extended` code blocks. Inspired by the
-Obsidian [Media Slider](https://github.com/amatya-aditya/obsidian-media-slider)
+Obsidian [Media-Extended](https://github.com/aidenlx/media-extended) and [glechic/silverbullet-media-slider](https://github.com/glechic/silverbullet-media-slider/tree/main)
 plugin.
 
 ## Features
@@ -90,7 +90,7 @@ Use **Transcript** to paste SRT or WebVTT text; parsed cues become seek buttons.
 Open your `PLUGS` note in SilverBullet and add:
 
 ```yaml
-- github:glechic/silverbullet-media-extended/build/silverbullet-media-extended.plug.js
+- github:masrafi115/silverbullet-media-extended/build/silverbullet-media-extended.plug.js
 ```
 
 Then run the `Plugs: Update` command.
@@ -98,13 +98,13 @@ Then run the `Plugs: Update` command.
 Or pin to the latest release:
 
 ```yaml
-- ghr:glechic/silverbullet-media-extended
+- ghr:masrafi115/silverbullet-media-extended
 ```
 
 Alternatively, use the `Library: Install` command with the URL to this repo's `PLUG.md`:
 
 ```
-https://github.com/glechic/silverbullet-media-extended/blob/main/PLUG.md
+https://github.com/masrafi115/silverbullet-media-extended/blob/master/PLUG.md
 ```
 
 ## Build
