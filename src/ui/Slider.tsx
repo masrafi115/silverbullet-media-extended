@@ -68,6 +68,10 @@ export function Slider({ slides, options, root }: Props) {
   const mediaImgRef = useRef<HTMLImageElement>(null);
   const sliderContainerRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const activeMedia = useCallback(
+    () => mediaWrapRef.current?.querySelector<HTMLMediaElement>("video, audio") ?? null,
+    [],
+  );
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen(root);
   const zoom = useZoomPan(mediaImgRef, displayedIdx);
 
@@ -292,7 +296,7 @@ useEffect(() => {
     media.removeEventListener("loadedmetadata", update);
     media.removeEventListener("seeked", update);
   };
-}, [displayedIdx]);
+}, [activeMedia, displayedIdx]);
 
   const formatTime = (seconds: number) => {
     const n = Math.max(0, Math.floor(seconds));
@@ -310,7 +314,7 @@ useEffect(() => {
     const link = `${source}#t=${seconds}`;
     await globalThis.syscall("editor.insertAtCursor", `[${stamp}](${link})`);
     await globalThis.syscall("editor.flashNotification", `Inserted ${stamp}`, "info");
-  }, [slides, displayedIdx]);
+  }, [activeMedia, slides, displayedIdx]);
 
   const captureFrame = useCallback(() => {
     const media = activeMedia() as HTMLVideoElement | null;
@@ -324,7 +328,7 @@ useEffect(() => {
       a.download = `media-${formatTime(media.currentTime).replaceAll(":","-")}.png`;
       a.click();
     } catch { void globalThis.syscall("editor.flashNotification", "Screenshot blocked by cross-origin media security.", "warning"); }
-  }, [displayedIdx]);
+  }, [activeMedia, displayedIdx]);
 
   const seekTo = (seconds: number) => {
     const media = activeMedia();
