@@ -76,7 +76,7 @@ export function Slider({ slides, options, root }: Props) {
     "--slider-height": options.height,
     "--transition-duration": dur + "ms",
   } as preact.JSX.CSSProperties;
-  const wrapperClass = cx("media-slider-wrapper", verticalThumbs ? "flex-row" : "flex-column");
+  const wrapperClass = cx("silverbullet-media-extended-wrapper", verticalThumbs ? "flex-row" : "flex-column");
 
   const requestHeight = useCallback(() => {
     if (!globalThis.parent) return;
